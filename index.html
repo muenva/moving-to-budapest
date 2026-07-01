@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gryttinge → Budapest | Move Manifest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #EDE6D6;
+    --card: #F8F3E8;
+    --ink: #2B2A28;
+    --ink-soft: #5C5750;
+    --stamp-red: #B23A2E;
+    --customs-green: #3B5249;
+    --amber: #C98A3B;
+    --line: #C9BFA8;
+    --line-light: #ddd4bc;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(43,42,40,0.06) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family:'Work Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .label{font-family:'Space Mono', monospace;}
+  .wrap{max-width:880px; margin:0 auto; padding:28px 20px 80px;}
+
+  /* ---------- HERO / SHIPPING LABEL ---------- */
+  .manifest{
+    border:2px dashed var(--ink);
+    border-radius:2px;
+    background:var(--card);
+    padding:26px 24px 22px;
+    position:relative;
+    margin-bottom:28px;
+  }
+  .manifest::before{
+    content:"";
+    position:absolute; inset:7px;
+    border:1px solid var(--line);
+    pointer-events:none;
+  }
+  .eyebrow{
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .route{
+    display:flex; align-items:center; gap:14px;
+    flex-wrap:wrap;
+    margin:10px 0 6px;
+  }
+  .route h1{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:clamp(20px, 4vw, 30px);
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .route .arrow{color:var(--stamp-red); font-weight:700; font-size:20px;}
+  .addr{font-size:13px; color:var(--ink-soft); margin-top:2px;}
+
+  .stamps{
+    display:flex; gap:18px; flex-wrap:wrap; margin-top:18px;
+  }
+  .stamp{
+    border:2px solid var(--stamp-red);
+    border-radius:50%;
+    width:118px; height:118px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:var(--stamp-red);
+    transform:rotate(-4deg);
+    font-family:'Space Mono', monospace;
+    position:relative;
+    flex:0 0 auto;
+  }
+  .stamp:nth-child(2){border-color:var(--customs-green); color:var(--customs-green); transform:rotate(3deg);}
+  .stamp::after{
+    content:"";
+    position:absolute; inset:5px;
+    border:1px dashed currentColor;
+    border-radius:50%;
+    opacity:0.5;
+  }
+  .stamp .n{font-size:26px; font-weight:700; line-height:1;}
+  .stamp .u{font-size:9px; letter-spacing:0.08em; margin-top:2px;}
+  .stamp .d{font-size:9px; letter-spacing:0.06em; margin-top:5px; text-transform:uppercase; opacity:0.85;}
+
+  .next-action{
+    margin-top:20px;
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:3px;
+    padding:14px 16px;
+    display:flex; align-items:baseline; gap:10px;
+    flex-wrap:wrap;
+  }
+  .next-action .tag{
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.1em;
+    color:var(--amber);
+    flex:0 0 auto;
+  }
+  .next-action .txt{font-size:14.5px; font-weight:500;}
+  .next-action.done{background:var(--customs-green);}
+
+  /* ---------- TRACKS ---------- */
+  .track{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:3px;
+    margin-bottom:14px;
+    overflow:hidden;
+  }
+  .track-head{
+    display:flex; align-items:center; gap:14px;
+    padding:16px 18px;
+    cursor:pointer;
+    user-select:none;
+  }
+  .track-num{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:13px;
+    width:26px; height:26px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    flex:0 0 auto;
+    color:#fff;
+  }
+  .t1 .track-num{background:var(--stamp-red);}
+  .t2 .track-num{background:var(--customs-green);}
+  .t3 .track-num{background:var(--amber);}
+  .tj .track-num{background:var(--ink-soft);}
+
+  .track-title{flex:1 1 auto; min-width:160px;}
+  .track-title h2{margin:0; font-size:16px; font-weight:600;}
+  .track-title .sub{font-size:12px; color:var(--ink-soft); margin-top:1px;}
+
+  .progress-wrap{flex:0 0 auto; display:flex; align-items:center; gap:8px;}
+  .progress-bar{width:84px; height:6px; background:var(--line-light); border-radius:4px; overflow:hidden;}
+  .progress-fill{height:100%; background:var(--ink); border-radius:4px; transition:width .35s ease;}
+  .t1 .progress-fill{background:var(--stamp-red);}
+  .t2 .progress-fill{background:var(--customs-green);}
+  .t3 .progress-fill{background:var(--amber);}
+  .progress-label{font-family:'Space Mono', monospace; font-size:11px; color:var(--ink-soft); width:32px;}
+  .chevron{transition:transform .25s ease; color:var(--ink-soft); flex:0 0 auto;}
+  .track.open .chevron{transform:rotate(180deg);}
+
+  .track-body{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .35s ease;
+    border-top:1px solid var(--line-light);
+  }
+  .track.open .track-body{border-top:1px solid var(--line-light);}
+  .items{padding:6px 18px 16px;}
+
+  .item{
+    display:flex; align-items:flex-start; gap:11px;
+    padding:9px 0;
+    border-bottom:1px solid var(--line-light);
+  }
+  .item:last-child{border-bottom:none;}
+  .item input[type=checkbox]{
+    margin-top:3px;
+    width:16px; height:16px;
+    accent-color:var(--ink);
+    flex:0 0 auto;
+    cursor:pointer;
+  }
+  .item .it-txt{font-size:14px; line-height:1.45; flex:1 1 auto;}
+  .item.checked .it-txt{color:var(--ink-soft); text-decoration:line-through; text-decoration-color:var(--line);}
+  .item .it-note{font-size:11.5px; color:var(--stamp-red); margin-top:2px; font-family:'Space Mono',monospace;}
+  .item .editable{
+    border-bottom:1px dashed var(--line);
+    padding:0 2px;
+    outline:none;
+  }
+  .item .editable:focus{background:#fff; border-bottom-color:var(--ink);}
+
+  .due{
+    font-family:'Space Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:1px 7px;
+    white-space:nowrap;
+    flex:0 0 auto;
+    margin-top:2px;
+  }
+  .due.urgent{color:var(--stamp-red); border-color:var(--stamp-red);}
+
+  /* job search card */
+  .job-card{
+    background:repeating-linear-gradient(135deg, var(--card), var(--card) 10px, #f1ece0 10px, #f1ece0 20px);
+    border:1px dashed var(--ink-soft);
+  }
+  .job-status{
+    margin:0 18px 16px;
+    padding:12px 14px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:3px;
+    font-size:13.5px;
+  }
+  .job-status .editable{display:block; margin-top:4px; min-height:20px;}
+
+  footer{
+    margin-top:30px;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    text-align:center;
+    line-height:1.6;
+  }
+
+  .tip{
+    font-size:12px;
+    color:var(--ink-soft);
+    font-family:'Space Mono', monospace;
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px dashed var(--line);
+  }
+
+  @media (max-width:520px){
+    .stamps{justify-content:center; width:100%;}
+    .progress-bar{width:54px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="manifest">
+    <div class="eyebrow">household relocation manifest</div>
+    <div class="route">
+      <h1>GRYTTINGE, SE</h1>
+      <span class="arrow">✈ →</span>
+      <h1>BUDAPEST, HU</h1>
+    </div>
+    <div class="addr">New address: 1037 Budapest, Jablonka út 96/b · Lease reviewed, signing pending</div>
+
+    <div class="stamps">
+      <div class="stamp">
+        <div class="n" id="daysToFlight">–</div>
+        <div class="u">days</div>
+        <div class="d">dep. 8 aug</div>
+      </div>
+      <div class="stamp">
+        <div class="n" id="daysToMoveIn">–</div>
+        <div class="u">days</div>
+        <div class="d">entry 19 aug</div>
+      </div>
+    </div>
+
+    <div class="next-action" id="nextAction">
+      <span class="tag">NEXT →</span>
+      <span class="txt" id="nextActionText">Loading…</span>
+    </div>
+  </div>
+
+  <!-- TRACK 1 -->
+  <div class="track t1" data-track="t1">
+    <div class="track-head" onclick="toggleTrack('t1')">
+      <div class="track-num">1</div>
+      <div class="track-title">
+        <h2>House sale &amp; drainage</h2>
+        <div class="sub">Highest priority — ultimatum is the clock here</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="fill-t1" style="width:0%"></div></div>
+        <div class="progress-label" id="pct-t1">0%</div>
+      </div>
+      <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="track-body">
+      <div class="items" id="items-t1"></div>
+    </div>
+  </div>
+
+  <!-- TRACK 2 -->
+  <div class="track t2" data-track="t2">
+    <div class="track-head" onclick="toggleTrack('t2')">
+      <div class="track-num">2</div>
+      <div class="track-title">
+        <h2>Physical move logistics</h2>
+        <div class="sub">Furniture, beds, belongings, the lorry</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="fill-t2" style="width:0%"></div></div>
+        <div class="progress-label" id="pct-t2">0%</div>
+      </div>
+      <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="track-body">
+      <div class="items" id="items-t2"></div>
+    </div>
+  </div>
+
+  <!-- TRACK 3 -->
+  <div class="track t3" data-track="t3">
+    <div class="track-head" onclick="toggleTrack('t3')">
+      <div class="track-num">3</div>
+      <div class="track-title">
+        <h2>Bureaucracy: school &amp; insurance</h2>
+        <div class="sub">Tight window: 8–19 Aug solo, on the ground in HU</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="fill-t3" style="width:0%"></div></div>
+        <div class="progress-label" id="pct-t3">0%</div>
+      </div>
+      <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="track-body">
+      <div class="items" id="items-t3"></div>
+    </div>
+  </div>
+
+  <!-- JOB SEARCH -->
+  <div class="track tj job-card" data-track="tj">
+    <div class="track-head" onclick="toggleTrack('tj')">
+      <div class="track-num">J</div>
+      <div class="track-title">
+        <h2>Job search</h2>
+        <div class="sub">Tracked in a separate Claude project — synced manually</div>
+      </div>
+      <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="track-body">
+      <div class="job-status">
+        <span class="label" style="font-size:10.5px; color:var(--ink-soft);">LATEST UPDATE (edit me whenever you check in):</span>
+        <span class="editable" contenteditable="true" id="jobNote">No update logged yet — paste the latest status from your job-search project here.</span>
+      </div>
+      <div class="job-status" style="margin-top:0;">
+        <span class="label" style="font-size:10.5px; color:var(--ink-soft);">WORTH KNOWING:</span><br>
+        <span style="font-size:13.5px;">The Swedish school also accepts an employment contract as proof of residence in Hungary — the lease already covers this, but if a job offer lands first, that works too.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tip" id="tip"></div>
+
+  <footer>
+    Saved locally in this browser. Host this file on GitHub Pages (or just keep opening the same downloaded copy) to keep your progress.<br>
+    Built for Gryttinge → Budapest, move-in 19 Aug.
+  </footer>
+</div>
+
+<script>
+const today = new Date();
+const flightDate = new Date(today.getFullYear() < 2027 ? 2026 : today.getFullYear(), 7, 8);
+const moveInDate = new Date(today.getFullYear() < 2027 ? 2026 : today.getFullYear(), 7, 19);
+
+function daysBetween(a,b){
+  const MS = 1000*60*60*24;
+  return Math.ceil((b - new Date(a.getFullYear(),a.getMonth(),a.getDate())) / MS);
+}
+document.getElementById('daysToFlight').textContent = Math.max(daysBetween(today, flightDate), 0);
+document.getElementById('daysToMoveIn').textContent = Math.max(daysBetween(today, moveInDate), 0);
+
+// ---------------- DATA ----------------
+const DATA = {
+  t1: [
+    {id:'h1', text:'Drainage: from 2028-07-01, use of the current system is fully prohibited — confirm exactly what triggers/enforces this and what the municipality requires by then', note:'deadline 2028-07-01: total ban on current drainage system'},
+    {id:'h1b', text:'Decide how to handle the 2028 ban with the sale: disclose as-is and price accordingly, or fix before listing — this is a legal disclosure issue either way', urgent:true},
+    {id:'h2', text:'Get 2–3 quotes: full drainage fix vs. price-adjust-and-disclose'},
+    {id:'h3', text:'Decide: fix now or sell with disclosed defect — and tell the agent'},
+    {id:'h4', text:'Compile the last-minute fixes list', note:'list the actual items here'},
+    {id:'h5', text:'Confirm listing is live / re-confirm with agent after fixes decided'},
+    {id:'h6', text:'Set a personal trigger date: if unsold by [X], budget for paying mortgage + BP rent in parallel'},
+    {id:'h7', text:'Sign the sale contract once an offer is accepted'},
+  ],
+  t2: [
+    {id:'m1', text:'Inventory: list exactly what travels — which furniture, the 1–2 beds, boxes'},
+    {id:'m2', text:'Get quotes from 3 SE→HU removal companies for a lorry sized to that inventory'},
+    {id:'m3', text:'Book the move date — needs to land at or before 19 Aug'},
+    {id:'m4', text:'Confirm access to 1037 Budapest, Jablonka út 96/b for delivery day (keys, parking for lorry, gate)'},
+    {id:'m5', text:'Build a packing timeline counting back from the move date'},
+    {id:'m6', text:'Decide what does NOT travel — sell, donate, or leave for new owners'},
+    {id:'m7', text:'Arrange disposal/cancellation of anything left behind (recycling, bulky waste)'},
+    {id:'m8', text:'Check the landlord\'s furniture list (Melléklet 4 of the lease) against your own inventory before booking lorry size — don\'t ship what\'s already there'},
+    {id:'m9', text:'At handover: walk through with the landlords, photograph condition, and record electricity/water/gas meter readings + keys received (gate, flat, mailbox)', note:'this is a formal handover protocol in the lease — get it signed'},
+  ],
+  t3: [
+    {id:'b1', text:'Send the Swedish school proof of residence in Hungary (the signed rental contract satisfies this)', note:'ready as soon as the lease is signed — doesn\'t need to wait for 24 Aug'},
+    {id:'b1b', text:'After the 24 Aug enrollment, request inskrivningsintyg (enrollment certificates) from Óbudai Waldorf Iskola and Óvoda for both children', note:'must state clearly that each child will attend there — ask for this explicitly, in writing, on the day', due:'24 aug'},
+    {id:'b1c', text:'Submit the residence proof + both inskrivningsintyg together to the Swedish school to complete the check-out', note:'this is the actual blocking step — can\'t be done before 24 Aug', urgent:true},
+    {id:'b2', text:'Compare SE vs HU school start dates and plan for the gap between them'},
+    {id:'b3', text:'Notify Skatteverket of the move (utvandring / folkbokföring) — confirm the right effective date'},
+    {id:'b4', text:'Ask Försäkringskassan about the EU coordination handoff to NEAK before deregistering (avoid a coverage gap)'},
+    {id:'b5', text:'On the ground 8–19 Aug: register the 1037 Budapest, Jablonka út 96/b address → get lakcímkártya', note:'needs the signed lease — do this first, TAJ depends on it. Lease says handover by 16 Aug but possession is planned 19 Aug — confirm which date applies with the landlords in writing'},
+    {id:'b6', text:'Apply for TAJ kártya for every family member once the address card is issued'},
+    {id:'b7', text:'Set up Eftersändning (Swedish mail forwarding)'},
+    {id:'b8', text:'Sort out the school transcripts/grades translation with the Swedish school, with realistic lead time'},
+    {id:'b9', text:'Export the kids\' vaccination/medical records before deregistering from the Swedish system'},
+    {id:'b10', text:'Open or activate a Hungarian bank account (will likely want the address card first)'},
+    {id:'b11', text:'Wire the 2,500 EUR deposit to the landlords\' Revolut IBAN (LT66 3250 0501 0857 8302) at/before signing'},
+    {id:'b12', text:'Have the first month\'s rent (1,250 EUR) ready to pay no later than possession day'},
+    {id:'b13', text:'Get the "Önkéntes Kiköltözési Nyilatkozat" notarized and delivered to the landlords within 15 working days of signing the lease', note:'hard contractual deadline, easy to let slip — calendar it the day you sign'},
+    {id:'e1', text:'Eredeti születési anyakönyvi kivonat — bemutatásra', due:'24 aug'},
+    {id:'e2', text:'Lakcímkártya — bemutatásra', note:'covered by b5 above — just remember to bring it on the day', due:'24 aug'},
+    {id:'e3', text:'TAJ kártya — bemutatásra', note:'covered by b6 above — just remember to bring it on the day', due:'24 aug'},
+    {id:'e4', text:'Személyi igazolvány — bemutatásra', due:'24 aug'},
+    {id:'e5', text:'NEK adatlap — diákigazolvány készítéséhez, okmányirodában igényelhető', note:'do this in the same okmányiroda trip as the lakcímkártya', due:'24 aug'},
+    {id:'e6', text:'Egészségügyi adatlap — kitöltve, eredeti példányban', note:'form already supplied — fill out and bring the original', due:'24 aug'},
+    {id:'e7', text:'Hozzájáruló nyilatkozat — a családra vonatkozó rész kitöltve, szülők által aláírva, eredeti példányban', note:'form already supplied', due:'24 aug'},
+    {id:'e8', text:'Szülői nyilatkozat (SNI-BTMN) — a gyerekre vonatkozó rész kitöltve, szülő által aláírva, eredeti példányban', note:'form already supplied', due:'24 aug'},
+    {id:'e9', text:'Bizonyítvány eredeti és magyar fordításban', note:'same translation task as b8 above — start early, translation lead time is the risk here', due:'24 aug'},
+    {id:'e10', text:'510 000 HUF készenlétben tartása, fizetés 24/8-án a beiratkozási találkozón', note:'financial contact synced, meeting booked', due:'24 aug'},
+  ]
+};
+
+const STORAGE_KEY = 'move-manifest-state-v1';
+function loadState(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {checked:{}, notes:{}, open:{t1:true}}; }
+  catch(e){ return {checked:{}, notes:{}, open:{t1:true}}; }
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+let state = loadState();
+
+function renderTrack(key){
+  const container = document.getElementById('items-'+key);
+  container.innerHTML = '';
+  DATA[key].forEach(item=>{
+    const row = document.createElement('div');
+    row.className = 'item' + (state.checked[item.id] ? ' checked' : '');
+    const noteHtml = item.note ? `<div class="it-note">${item.note}</div>` : '';
+    const badges = [
+      item.urgent ? '<span class="due urgent">flag</span>' : '',
+      item.due ? `<span class="due">${item.due}</span>` : ''
+    ].join('');
+    row.innerHTML = `
+      <input type="checkbox" id="cb-${item.id}" ${state.checked[item.id] ? 'checked' : ''}>
+      <div style="flex:1">
+        <label class="it-txt" for="cb-${item.id}">${item.text}</label>
+        ${noteHtml}
+      </div>
+      ${badges}
+    `;
+    row.querySelector('input').addEventListener('change', (e)=>{
+      state.checked[item.id] = e.target.checked;
+      row.classList.toggle('checked', e.target.checked);
+      saveState();
+      updateProgress();
+      updateNextAction();
+    });
+    container.appendChild(row);
+  });
+}
+
+function updateProgress(){
+  ['t1','t2','t3'].forEach(key=>{
+    const total = DATA[key].length;
+    const done = DATA[key].filter(i=>state.checked[i.id]).length;
+    const pct = total ? Math.round((done/total)*100) : 0;
+    document.getElementById('fill-'+key).style.width = pct+'%';
+    document.getElementById('pct-'+key).textContent = pct+'%';
+  });
+}
+
+function updateNextAction(){
+  const order = ['t1','t2','t3'];
+  let found = null;
+  for(const key of order){
+    const next = DATA[key].find(i => !state.checked[i.id]);
+    if(next){ found = next; break; }
+  }
+  const box = document.getElementById('nextAction');
+  const txt = document.getElementById('nextActionText');
+  if(found){
+    txt.textContent = found.text;
+    box.classList.remove('done');
+  } else {
+    txt.textContent = "Everything on the list is checked off. Time to double-check nothing new has appeared.";
+    box.classList.add('done');
+  }
+}
+
+function toggleTrack(key){
+  const el = document.querySelector(`.track[data-track="${key}"]`);
+  const body = el.querySelector('.track-body');
+  const isOpen = el.classList.toggle('open');
+  state.open[key] = isOpen;
+  saveState();
+  body.style.maxHeight = isOpen ? body.scrollHeight + 'px' : '0px';
+}
+
+// job note persistence
+const jobNote = document.getElementById('jobNote');
+jobNote.textContent = state.notes.jobNote || jobNote.textContent;
+jobNote.addEventListener('input', ()=>{
+  state.notes.jobNote = jobNote.textContent;
+  saveState();
+});
+
+// editable note fields inside items (the ones with data we want them to fill)
+function attachEditableNotes(){
+  document.querySelectorAll('.it-note').forEach(n=>{
+    n.setAttribute('contenteditable','true');
+  });
+}
+
+// init
+['t1','t2','t3'].forEach(renderTrack);
+attachEditableNotes();
+updateProgress();
+updateNextAction();
+['t1','t2','t3','tj'].forEach(key=>{
+  if(state.open[key]){
+    const el = document.querySelector(`.track[data-track="${key}"]`);
+    el.classList.add('open');
+    const body = el.querySelector('.track-body');
+    body.style.maxHeight = body.scrollHeight + 'px';
+  }
+});
+
+// rotating gentle prompts
+const tips = [
+  "Reminder: the lakcímkártya needs the signed lease — bring a copy when you land on the 8th.",
+  "If the house hasn't sold by the time you fly out, that's the moment to lock in a double-payment budget, not after.",
+  "TAJ kártya can't happen before the address card. Sequence: lease → lakcímkártya → TAJ.",
+  "Chase the Óbudai Waldorf document early — Swedish check-out may be stuck behind it.",
+  "Get the lorry quotes in before you finalize the packing timeline — size drives the date.",
+  "The notarized kiköltözési nyilatkozat is due 15 working days after signing — put that date in a calendar the moment you sign.",
+  "Drainage ban is 2028, not now — don't let it eat the urgency budget that the lorry and the Waldorf document actually need this summer.",
+  "You'll lose context fast if this list isn't open often. Bookmark it, don't bury it."
+];
+document.getElementById('tip').textContent = "// " + tips[Math.floor(Math.random()*tips.length)];
+</script>
+</body>
+</html>
