@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('move-manifest-theme');
+    if(t) document.documentElement.setAttribute('data-theme', t);
+  }catch(e){}
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gryttinge → Budapest | Move Manifest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,20 +25,68 @@
     --amber: #C98A3B;
     --line: #C9BFA8;
     --line-light: #ddd4bc;
+    --dot: rgba(43,42,40,0.06);
+    --stripe: #f1ece0;
+  }
+  :root[data-theme="dark"]{
+    --paper: #1b1916;
+    --card: #242220;
+    --ink: #EAE3D3;
+    --ink-soft: #a79d8a;
+    --stamp-red: #e2685a;
+    --customs-green: #6fae8f;
+    --amber: #e0ab5c;
+    --line: #453f37;
+    --line-light: #332f29;
+    --dot: rgba(255,255,255,0.05);
+    --stripe: #2b2822;
   }
   *{box-sizing:border-box;}
   body{
     margin:0;
     background:var(--paper);
     background-image:
-      radial-gradient(circle at 1px 1px, rgba(43,42,40,0.06) 1px, transparent 0);
+      radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0);
     background-size: 22px 22px;
     color:var(--ink);
     font-family:'Work Sans', sans-serif;
     -webkit-font-smoothing:antialiased;
+    transition:background-color .25s ease, color .25s ease;
   }
   .label{font-family:'Space Mono', monospace;}
-  .wrap{max-width:880px; margin:0 auto; padding:28px 20px 80px;}
+  .wrap{max-width:880px; margin:0 auto; padding:70px 20px 80px;}
+
+  /* ---------- THEME TOGGLE ---------- */
+  .theme-toggle-wrap{
+    position:fixed; top:16px; right:16px; z-index:50;
+    display:flex; flex-direction:column; align-items:flex-end; gap:6px;
+  }
+  .theme-toggle{
+    width:38px; height:38px; border-radius:50%;
+    border:1px solid var(--line);
+    background:var(--card);
+    color:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    box-shadow:0 1px 3px rgba(0,0,0,0.12);
+    transition:border-color .15s ease, background-color .25s ease;
+  }
+  .theme-toggle:hover{border-color:var(--ink-soft);}
+  .sync-status{
+    font-family:'Space Mono', monospace;
+    font-size:9.5px;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    padding:2px 7px;
+    border-radius:8px;
+    background:var(--card);
+    border:1px solid var(--line-light);
+    white-space:nowrap;
+  }
+  .sync-status.saving{color:var(--amber); border-color:var(--amber);}
+  .sync-status.synced{color:var(--customs-green); border-color:var(--customs-green);}
+  .sync-status.offline{color:var(--stamp-red); border-color:var(--stamp-red);}
 
   /* ---------- HERO / SHIPPING LABEL ---------- */
   .manifest{
@@ -40,6 +96,7 @@
     padding:26px 24px 22px;
     position:relative;
     margin-bottom:28px;
+    transition:background-color .25s ease, border-color .25s ease;
   }
   .manifest::before{
     content:"";
@@ -103,6 +160,7 @@
     padding:14px 16px;
     display:flex; align-items:baseline; gap:10px;
     flex-wrap:wrap;
+    transition:background-color .25s ease, color .25s ease;
   }
   .next-action .tag{
     font-family:'Space Mono', monospace;
@@ -121,6 +179,7 @@
     border-radius:3px;
     margin-bottom:14px;
     overflow:hidden;
+    transition:background-color .25s ease, border-color .25s ease;
   }
   .track-head{
     display:flex; align-items:center; gap:14px;
@@ -164,14 +223,17 @@
     border-top:1px solid var(--line-light);
   }
   .track.open .track-body{border-top:1px solid var(--line-light);}
-  .items{padding:6px 18px 16px;}
+  .items{padding:6px 18px 8px;}
 
   .item{
     display:flex; align-items:flex-start; gap:11px;
     padding:9px 0;
     border-bottom:1px solid var(--line-light);
+    position:relative;
+    padding-right:32px;
   }
   .item:last-child{border-bottom:none;}
+  .item.checked{opacity:.5;}
   .item input[type=checkbox]{
     margin-top:3px;
     width:16px; height:16px;
@@ -187,7 +249,27 @@
     padding:0 2px;
     outline:none;
   }
-  .item .editable:focus{background:#fff; border-bottom-color:var(--ink);}
+  .item .editable:focus{background:var(--paper); border-bottom-color:var(--ink);}
+
+  .item-edit-fields{display:none;}
+  .item.editing .item-edit-fields{
+    display:flex; flex-direction:column; gap:6px; flex:1 1 auto;
+  }
+  .item.editing .it-view{display:none;}
+  .item.editing .due{display:none;}
+  .item-edit-fields input{
+    font-family:'Work Sans', sans-serif;
+    font-size:13px;
+    padding:5px 7px;
+    border:1px solid var(--line);
+    border-radius:3px;
+    background:var(--paper);
+    color:var(--ink);
+    outline:none;
+    width:100%;
+  }
+  .item-edit-fields input:focus{border-color:var(--ink);}
+  .item-edit-fields input.edit-due{width:auto;}
 
   .due{
     font-family:'Space Mono', monospace;
@@ -202,15 +284,62 @@
   }
   .due.urgent{color:var(--stamp-red); border-color:var(--stamp-red);}
 
+  .item-pencil, .item-delete{
+    position:absolute;
+    top:6px;
+    width:22px; height:22px;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--ink-soft);
+    background:none;
+    border:none;
+    border-radius:4px;
+    cursor:pointer;
+    opacity:.55;
+    transition:opacity .15s ease, background-color .15s ease;
+  }
+  .item-pencil{right:0;}
+  .item-delete{right:24px; display:none; color:var(--stamp-red);}
+  .item.editing .item-delete{display:flex;}
+  .item.editing{padding-right:58px;}
+  .item-pencil:hover, .item-delete:hover{opacity:1; background:rgba(128,120,100,0.15);}
+
+  /* add-item placeholder row: always reserves space, only visible on hover */
+  .add-item-row{
+    height:38px;
+    display:flex; align-items:center;
+    padding:0 18px 10px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease;
+  }
+  .track:hover .add-item-row,
+  .add-item-row:focus-within{
+    opacity:1;
+    pointer-events:auto;
+  }
+  .add-item-btn{
+    border:1px dashed var(--line);
+    background:transparent;
+    color:var(--ink-soft);
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:.04em;
+    padding:6px 12px;
+    border-radius:3px;
+    cursor:pointer;
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .add-item-btn:hover{border-color:var(--ink); color:var(--ink);}
+
   /* job search card */
   .job-card{
-    background:repeating-linear-gradient(135deg, var(--card), var(--card) 10px, #f1ece0 10px, #f1ece0 20px);
+    background:repeating-linear-gradient(135deg, var(--card), var(--card) 10px, var(--stripe) 10px, var(--stripe) 20px);
     border:1px dashed var(--ink-soft);
   }
   .job-status{
     margin:0 18px 16px;
     padding:12px 14px;
-    background:#fff;
+    background:var(--paper);
     border:1px solid var(--line);
     border-radius:3px;
     font-size:13.5px;
@@ -244,6 +373,14 @@
 </style>
 </head>
 <body>
+
+<div class="theme-toggle-wrap">
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle dark/light theme">
+    <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none"></svg>
+  </button>
+  <div class="sync-status" id="syncStatus">loading…</div>
+</div>
+
 <div class="wrap">
 
   <div class="manifest">
@@ -290,6 +427,7 @@
     </div>
     <div class="track-body">
       <div class="items" id="items-t1"></div>
+      <div class="add-item-row"><button type="button" class="add-item-btn" onclick="beginAddItem('t1')">+ add item</button></div>
     </div>
   </div>
 
@@ -309,6 +447,7 @@
     </div>
     <div class="track-body">
       <div class="items" id="items-t2"></div>
+      <div class="add-item-row"><button type="button" class="add-item-btn" onclick="beginAddItem('t2')">+ add item</button></div>
     </div>
   </div>
 
@@ -328,6 +467,7 @@
     </div>
     <div class="track-body">
       <div class="items" id="items-t3"></div>
+      <div class="add-item-row"><button type="button" class="add-item-btn" onclick="beginAddItem('t3')">+ add item</button></div>
     </div>
   </div>
 
@@ -356,7 +496,7 @@
   <div class="tip" id="tip"></div>
 
   <footer>
-    Saved locally in this browser. Host this file on GitHub Pages (or just keep opening the same downloaded copy) to keep your progress.<br>
+    Synced to the cloud — open this page from any browser or device and you'll see the latest checklist, edits, and notes.<br>
     Built for Gryttinge → Budapest, move-in 19 Aug.
   </footer>
 </div>
@@ -373,8 +513,79 @@ function daysBetween(a,b){
 document.getElementById('daysToFlight').textContent = Math.max(daysBetween(today, flightDate), 0);
 document.getElementById('daysToMoveIn').textContent = Math.max(daysBetween(today, moveInDate), 0);
 
-// ---------------- DATA ----------------
-const DATA = {
+// ---------------- THEME ----------------
+const THEME_KEY = 'move-manifest-theme';
+const sunIcon = '<circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+const moonIcon = '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeIcon').innerHTML = theme === 'dark' ? sunIcon : moonIcon;
+  document.getElementById('themeToggle').setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+}
+function toggleTheme(){
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  try{ localStorage.setItem(THEME_KEY, next); }catch(e){}
+  applyTheme(next);
+}
+applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+
+// ---------------- CLOUD SYNC (JSONBin) ----------------
+const JSONBIN_BIN_ID = '6a452786da38895dfe1c6fb3';
+const JSONBIN_ACCESS_KEY = '$2a$10$M3dn/O5UakHebnV7ngdrse3mwyKUU0aQ8JCwlxgs2ecl1hwYkgTP2';
+const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`;
+const STORAGE_KEY = 'move-manifest-state-v2';
+const UI_KEY = 'move-manifest-ui-v1';
+
+function setSyncStatus(s){
+  const el = document.getElementById('syncStatus');
+  el.className = 'sync-status ' + s;
+  el.textContent = s === 'saving' ? 'saving…' : s === 'synced' ? 'synced' : s === 'offline' ? 'offline — local only' : 'loading…';
+}
+
+function loadLocalCache(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)); }catch(e){ return null; }
+}
+function saveLocalCache(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+
+function loadUI(){
+  try{ return JSON.parse(localStorage.getItem(UI_KEY)) || {open:{t1:true}}; }
+  catch(e){ return {open:{t1:true}}; }
+}
+function saveUI(){ try{ localStorage.setItem(UI_KEY, JSON.stringify(ui)); }catch(e){} }
+
+let saveTimer = null;
+function scheduleSave(){
+  saveLocalCache();
+  setSyncStatus('saving');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(pushRemote, 700);
+}
+
+async function pushRemote(){
+  try{
+    state.updatedAt = new Date().toISOString();
+    const res = await fetch(JSONBIN_URL, {
+      method:'PUT',
+      headers:{'Content-Type':'application/json','X-Access-Key':JSONBIN_ACCESS_KEY},
+      body: JSON.stringify(state)
+    });
+    if(!res.ok) throw new Error('save failed');
+    setSyncStatus('synced');
+  }catch(e){
+    setSyncStatus('offline');
+  }
+}
+
+async function pullRemote(){
+  const res = await fetch(JSONBIN_URL + '/latest', { headers:{'X-Access-Key':JSONBIN_ACCESS_KEY} });
+  if(!res.ok) throw new Error('fetch failed');
+  const json = await res.json();
+  return json.record;
+}
+
+// ---------------- DATA (seed only — live items live in state) ----------------
+const SEED = {
   t1: [
     {id:'h1', text:'Drainage: from 2028-07-01, use of the current system is fully prohibited — confirm exactly what triggers/enforces this and what the municipality requires by then', note:'deadline 2028-07-01: total ban on current drainage system'},
     {id:'h1b', text:'Decide how to handle the 2028 ban with the sale: disclose as-is and price accordingly, or fix before listing — this is a legal disclosure issue either way', urgent:true},
@@ -425,48 +636,142 @@ const DATA = {
   ]
 };
 
-const STORAGE_KEY = 'move-manifest-state-v1';
-function loadState(){
-  try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {checked:{}, notes:{}, open:{t1:true}}; }
-  catch(e){ return {checked:{}, notes:{}, open:{t1:true}}; }
+function seedState(){
+  const items = {};
+  ['t1','t2','t3'].forEach(k=>{
+    items[k] = SEED[k].map(i => Object.assign({}, i, {checked:false}));
+  });
+  return { items, notes:{jobNote:''}, updatedAt: new Date().toISOString() };
 }
-function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-let state = loadState();
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+function formatDue(due){
+  if(!due) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(due);
+  if(!m) return due;
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${parseInt(m[3],10)} ${months[parseInt(m[2],10)-1]}`;
+}
+function genId(){ return 'it-' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+const pencilIconSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 20h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4 12.5-12.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const checkIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const trashIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6h16z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+let state = null;
+let ui = loadUI();
+let editingId = null;
 
 function renderTrack(key){
   const container = document.getElementById('items-'+key);
   container.innerHTML = '';
-  DATA[key].forEach(item=>{
-    const row = document.createElement('div');
-    row.className = 'item' + (state.checked[item.id] ? ' checked' : '');
-    const noteHtml = item.note ? `<div class="it-note">${item.note}</div>` : '';
-    const badges = [
-      item.urgent ? '<span class="due urgent">flag</span>' : '',
-      item.due ? `<span class="due">${item.due}</span>` : ''
-    ].join('');
-    row.innerHTML = `
-      <input type="checkbox" id="cb-${item.id}" ${state.checked[item.id] ? 'checked' : ''}>
-      <div style="flex:1">
-        <label class="it-txt" for="cb-${item.id}">${item.text}</label>
-        ${noteHtml}
-      </div>
-      ${badges}
-    `;
-    row.querySelector('input').addEventListener('change', (e)=>{
-      state.checked[item.id] = e.target.checked;
-      row.classList.toggle('checked', e.target.checked);
-      saveState();
-      updateProgress();
-      updateNextAction();
-    });
-    container.appendChild(row);
+  state.items[key].forEach(item=>{
+    container.appendChild(renderItem(key, item));
   });
+}
+
+function renderItem(key, item){
+  const row = document.createElement('div');
+  const isEditing = editingId === item.id;
+  row.className = 'item' + (item.checked ? ' checked' : '') + (isEditing ? ' editing' : '');
+  row.dataset.id = item.id;
+
+  const noteHtml = item.note ? `<div class="it-note">${escapeHtml(item.note)}</div>` : '';
+  const badges = [
+    item.urgent ? '<span class="due urgent">flag</span>' : '',
+    item.due ? `<span class="due">${escapeHtml(formatDue(item.due))}</span>` : ''
+  ].join('');
+  const dueVal = /^\d{4}-\d{2}-\d{2}$/.test(item.due || '') ? item.due : '';
+
+  row.innerHTML = `
+    <input type="checkbox" id="cb-${item.id}" ${item.checked ? 'checked' : ''}>
+    <div class="it-view" style="flex:1">
+      <label class="it-txt" for="cb-${item.id}">${escapeHtml(item.text)}</label>
+      ${noteHtml}
+    </div>
+    <div class="item-edit-fields">
+      <input type="text" class="edit-title" placeholder="Title" value="${escapeHtml(item.text)}">
+      <input type="text" class="edit-note" placeholder="Note (optional)" value="${escapeHtml(item.note || '')}">
+      <input type="date" class="edit-due" value="${dueVal}">
+    </div>
+    ${badges}
+    <button type="button" class="item-delete" title="Delete item" aria-label="Delete item">${trashIconSvg}</button>
+    <button type="button" class="item-pencil" title="${isEditing ? 'Save' : 'Edit item'}" aria-label="${isEditing ? 'Save item' : 'Edit item'}">${isEditing ? checkIconSvg : pencilIconSvg}</button>
+  `;
+
+  row.querySelector('input[type=checkbox]').addEventListener('change', e=>{
+    item.checked = e.target.checked;
+    row.classList.toggle('checked', e.target.checked);
+    scheduleSave();
+    updateProgress();
+    updateNextAction();
+  });
+
+  row.querySelector('.item-pencil').addEventListener('click', ()=>{
+    if(isEditing){
+      const title = row.querySelector('.edit-title').value.trim();
+      const note = row.querySelector('.edit-note').value.trim();
+      const due = row.querySelector('.edit-due').value;
+      item.text = title || item.text;
+      item.note = note;
+      item.due = due || item.due || '';
+      editingId = null;
+    } else {
+      editingId = item.id;
+    }
+    renderTrack(key);
+    scheduleSave();
+    updateProgress();
+    updateNextAction();
+    syncOpenHeight(key);
+  });
+
+  row.querySelector('.item-delete').addEventListener('click', ()=>{
+    if(!isEditing) return;
+    if(!confirm('Delete this item?')) return;
+    state.items[key] = state.items[key].filter(i => i.id !== item.id);
+    if(editingId === item.id) editingId = null;
+    renderTrack(key);
+    scheduleSave();
+    updateProgress();
+    updateNextAction();
+    syncOpenHeight(key);
+  });
+
+  row.querySelectorAll('.edit-title, .edit-note').forEach(inp=>{
+    inp.addEventListener('keydown', e=>{
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        row.querySelector('.item-pencil').click();
+      }
+    });
+  });
+
+  return row;
+}
+
+function beginAddItem(key){
+  const item = { id: genId(), text:'New item', note:'', due:'', checked:false };
+  state.items[key].push(item);
+  editingId = item.id;
+  renderTrack(key);
+  scheduleSave();
+  updateProgress();
+  updateNextAction();
+  syncOpenHeight(key);
+  const row = document.querySelector(`.item[data-id="${item.id}"]`);
+  if(row){
+    const t = row.querySelector('.edit-title');
+    if(t){ t.focus(); t.select(); }
+  }
 }
 
 function updateProgress(){
   ['t1','t2','t3'].forEach(key=>{
-    const total = DATA[key].length;
-    const done = DATA[key].filter(i=>state.checked[i.id]).length;
+    const total = state.items[key].length;
+    const done = state.items[key].filter(i=>i.checked).length;
     const pct = total ? Math.round((done/total)*100) : 0;
     document.getElementById('fill-'+key).style.width = pct+'%';
     document.getElementById('pct-'+key).textContent = pct+'%';
@@ -477,7 +782,7 @@ function updateNextAction(){
   const order = ['t1','t2','t3'];
   let found = null;
   for(const key of order){
-    const next = DATA[key].find(i => !state.checked[i.id]);
+    const next = state.items[key].find(i => !i.checked);
     if(next){ found = next; break; }
   }
   const box = document.getElementById('nextAction');
@@ -491,43 +796,65 @@ function updateNextAction(){
   }
 }
 
+function syncOpenHeight(key){
+  const el = document.querySelector(`.track[data-track="${key}"]`);
+  if(el && el.classList.contains('open')){
+    const body = el.querySelector('.track-body');
+    body.style.maxHeight = body.scrollHeight + 'px';
+  }
+}
+
 function toggleTrack(key){
   const el = document.querySelector(`.track[data-track="${key}"]`);
   const body = el.querySelector('.track-body');
   const isOpen = el.classList.toggle('open');
-  state.open[key] = isOpen;
-  saveState();
+  ui.open[key] = isOpen;
+  saveUI();
   body.style.maxHeight = isOpen ? body.scrollHeight + 'px' : '0px';
 }
 
 // job note persistence
 const jobNote = document.getElementById('jobNote');
-jobNote.textContent = state.notes.jobNote || jobNote.textContent;
 jobNote.addEventListener('input', ()=>{
   state.notes.jobNote = jobNote.textContent;
-  saveState();
+  scheduleSave();
 });
 
-// editable note fields inside items (the ones with data we want them to fill)
-function attachEditableNotes(){
-  document.querySelectorAll('.it-note').forEach(n=>{
-    n.setAttribute('contenteditable','true');
+// ---------------- INIT ----------------
+async function init(){
+  setSyncStatus('loading');
+  const cached = loadLocalCache();
+  let remote = null;
+  try{ remote = await pullRemote(); }catch(e){ remote = null; }
+
+  if(remote && remote.items){
+    state = remote;
+    saveLocalCache();
+    setSyncStatus('synced');
+  } else if(cached && cached.items){
+    state = cached;
+    setSyncStatus('offline');
+    pushRemote();
+  } else {
+    state = seedState();
+    saveLocalCache();
+    pushRemote();
+  }
+
+  jobNote.textContent = state.notes.jobNote || jobNote.textContent;
+  ['t1','t2','t3'].forEach(renderTrack);
+  updateProgress();
+  updateNextAction();
+  ['t1','t2','t3','tj'].forEach(key=>{
+    if(ui.open[key]){
+      const el = document.querySelector(`.track[data-track="${key}"]`);
+      el.classList.add('open');
+      const body = el.querySelector('.track-body');
+      body.style.maxHeight = body.scrollHeight + 'px';
+    }
   });
 }
-
-// init
-['t1','t2','t3'].forEach(renderTrack);
-attachEditableNotes();
-updateProgress();
-updateNextAction();
-['t1','t2','t3','tj'].forEach(key=>{
-  if(state.open[key]){
-    const el = document.querySelector(`.track[data-track="${key}"]`);
-    el.classList.add('open');
-    const body = el.querySelector('.track-body');
-    body.style.maxHeight = body.scrollHeight + 'px';
-  }
-});
+init();
 
 // rotating gentle prompts
 const tips = [
